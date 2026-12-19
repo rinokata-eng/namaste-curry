@@ -149,7 +149,8 @@ export default function HomePage() {
     setFeaturedIndex((prev) => (prev + 1) % featuredRecipes.length)
   }
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await fetch('/api/auth/session', { method: 'DELETE' }).catch(() => {})
     localStorage.removeItem('namaste_user')
     setCurrentUser(null)
     alert('ログアウトしました。')
@@ -290,7 +291,7 @@ export default function HomePage() {
                   {currentUser.rank || '見習い'}
                 </span>
               </Link>
-              {currentUser.role === 'admin' && (
+              {(currentUser.role === 'admin' || currentUser.role === 'staff') && (
                 <Link href="/admin" className="text-xs bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold px-3 py-1.5 rounded-xl transition active:scale-95">
                   👑 管理
                 </Link>

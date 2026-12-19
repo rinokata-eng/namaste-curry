@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { getAdminSupabase, requireAdminSession } from '@/lib/adminSession'
 
 export async function GET() {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ''
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+    const auth = await requireAdminSession()
+    if (!auth.ok) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status })
+    }
 
-    const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
-      auth: { persistSession: false }
-    })
+    const supabaseAdmin = getAdminSupabase()
 
     // Auth ユーザー一覧からメールアドレスを正確にマッピング
     let authUsersMap: Record<string, string> = {}
@@ -25,7 +25,6 @@ export async function GET() {
       // 権限エラー時はスキップ
     }
 
-    // profiles データの取得
     const { data: profiles, error: profileError } = await supabaseAdmin
       .from('profiles')
       .select('*')
@@ -33,7 +32,6 @@ export async function GET() {
 
     if (profileError) throw profileError
 
-    // 各ユーザーのレシピ数、イイネ数、メールアドレスを統合
     const formattedUsers = await Promise.all(
       (profiles || []).map(async (profile) => {
         const { data: recipes } = await supabaseAdmin

@@ -88,13 +88,26 @@ export default function LoginPage() {
 
       localStorage.setItem('namaste_user', JSON.stringify(userData))
 
+      // サーバー側で署名付き HttpOnly Cookie を発行
+      if (authData.session?.access_token) {
+        const sessionRes = await fetch('/api/auth/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ access_token: authData.session.access_token }),
+        })
+        if (!sessionRes.ok) {
+          throw new Error('セッションの作成に失敗しました。')
+        }
+      }
+
       await supabase
         .from('profiles')
         .update({ last_login_at: new Date().toISOString() })
         .eq('id', userId)
 
+      const canAccessAdmin = isAdminUser || userData.role === 'staff'
       alert(`おかえりなさい、${userData.username}さん！`)
-      router.push(isAdminUser ? '/admin' : '/')
+      router.push(canAccessAdmin ? '/admin' : '/')
       router.refresh()
     } catch (err: any) {
       if (err.message.includes('Email not confirmed')) {

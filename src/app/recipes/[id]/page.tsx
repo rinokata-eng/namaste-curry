@@ -4,6 +4,7 @@ import { useEffect, useState, use } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { toRakutenAffiliateUrl } from '@/lib/rakuten'
 import GuestPromotionModal from '@/components/GuestPromotionModal'
 import { AnimatedLikeButton, AnimatedBookmarkButton } from '@/components/AnimatedActionButtons'
 
@@ -213,6 +214,13 @@ export default function RecipeDetailPage({
   }
 
   const typesArr = recipe.feature_type ? recipe.feature_type.split(',') : []
+
+  const hasAnyRakutenLink = ingredients.some((ing: any) => {
+    const rawRakuten = ing.rakuten_url || ''
+    const rawLink = ing.link_url || ''
+    const candidate = rawRakuten || (rawLink.toLowerCase().includes('rakuten') ? rawLink : '')
+    return toRakutenAffiliateUrl(candidate).isRakutenLink
+  })
   const isOwner = currentUser && (recipe.profile_id === currentUser.id || recipe.author_name === currentUser.username)
 
   const tasteAvg = calcAvg('score_taste')
@@ -317,7 +325,8 @@ export default function RecipeDetailPage({
                   const rawLink = ing.link_url || ''
 
                   const amazonUrl = rawAmazon || (rawLink.includes('amazon') ? rawLink : '')
-                  const rakutenUrl = rawRakuten || (rawLink.includes('rakuten') ? rawLink : '')
+                  const rawRakutenCandidate = rawRakuten || (rawLink.toLowerCase().includes('rakuten') ? rawLink : '')
+                  const { url: rakutenUrl } = toRakutenAffiliateUrl(rawRakutenCandidate)
 
                   return (
                     <div
@@ -366,6 +375,11 @@ export default function RecipeDetailPage({
                   )
                 })}
               </div>
+            )}
+            {hasAnyRakutenLink && (
+              <p className="text-[11px] text-slate-500 pt-1">
+                ※材料リンクには広告を含みます
+              </p>
             )}
           </div>
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabaseClient'
+import { useRouter } from 'next/navigation'
 
 function Tooltip({ label, info }: { label: string; info: string }) {
   return (
@@ -76,9 +77,27 @@ export default function AdminConsolePage() {
 
   const [userSortKey, setUserSortKey] = useState<string>('total_likes')
 
+  const router = useRouter()
+  const [authorized, setAuthorized] = useState(false)
+
   useEffect(() => {
-    loadAdminData()
-  }, [])
+    async function verifyAndLoad() {
+      try {
+        const res = await fetch('/api/auth/session', { cache: 'no-store' })
+        const data = await res.json()
+        if (!data?.authenticated || !data?.canAccessAdmin) {
+          alert('管理画面にアクセスする権限がありません。')
+          router.replace('/login')
+          return
+        }
+        setAuthorized(true)
+        await loadAdminData()
+      } catch {
+        router.replace('/login')
+      }
+    }
+    verifyAndLoad()
+  }, [router])
 
   async function loadAdminData() {
     setLoading(true)
@@ -161,7 +180,7 @@ export default function AdminConsolePage() {
       return {
         ...u,
         status: u.status || '利用中',
-        role: u.role || 'user(一般)',
+        role: u.role || 'user',
         balma_rank: rank,
         post_count: postCount,
         total_likes: totalLikes,
@@ -243,7 +262,7 @@ export default function AdminConsolePage() {
     return { genre: g, count, avgPv, avgLikes, avgTaste }
   })
 
-  if (loading) {
+  if (loading || !authorized) {
     return (
       <main className="min-h-screen bg-slate-950 text-slate-200 p-10 flex justify-center items-center text-sm">
         管理コンソールデータを読み込み中... 👳‍♂️
@@ -351,12 +370,13 @@ export default function AdminConsolePage() {
 
                       <td className="p-3">
                         <select
-                          value={u.role || 'user(一般)'}
+                          value={u.role || 'user'}
                           onChange={(e) => handleUpdateProfile(u.id, { role: e.target.value })}
                           className="bg-slate-950 text-slate-300 border border-slate-700 rounded-xl px-2.5 py-1 text-[11px] font-bold outline-none cursor-pointer"
                         >
-                          <option value="user(一般)">user (一般)</option>
-                          <option value="admin(管理者)">admin (管理者)</option>
+                          <option value="user">user (一般)</option>
+                          <option value="staff">staff (運営・公開は一般)</option>
+                          <option value="admin">admin (管理者)</option>
                         </select>
                       </td>
 
