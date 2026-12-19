@@ -55,10 +55,7 @@ export default function RecipeDetailPage({
         setRecipe(data)
         setLikesCount(data.likes_count || 0)
 
-        await supabase
-          .from('recipes')
-          .update({ pv_count: (data.pv_count || 0) + 1 })
-          .eq('id', id)
+        await supabase.rpc('increment_recipe_pv', { target_recipe_id: id })
 
         const [{ data: ingData }, { data: stepData }, { data: evalData }] = await Promise.all([
           supabase.from('recipe_ingredients').select('*').eq('recipe_id', id),
@@ -124,13 +121,11 @@ export default function RecipeDetailPage({
       const newCount = Math.max(0, likesCount - 1)
       setLikesCount(newCount)
       setHasLiked(false)
-      await supabase.from('recipes').update({ likes_count: newCount }).eq('id', id)
       await supabase.from('recipe_likes').delete().eq('recipe_id', id).eq('user_id', currentUser.id)
     } else {
       const newCount = likesCount + 1
       setLikesCount(newCount)
       setHasLiked(true)
-      await supabase.from('recipes').update({ likes_count: newCount }).eq('id', id)
       await supabase.from('recipe_likes').insert([{ recipe_id: id, user_id: currentUser.id }])
     }
   }

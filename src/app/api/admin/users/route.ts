@@ -37,7 +37,7 @@ export async function GET() {
         const { data: recipes } = await supabaseAdmin
           .from('recipes')
           .select('id')
-          .eq('user_id', profile.id)
+          .eq('profile_id', profile.id)
 
         const recipeCount = recipes ? recipes.length : 0
 
