@@ -27,7 +27,7 @@ export async function GET() {
 
     const { data: profiles, error: profileError } = await supabaseAdmin
       .from('profiles')
-      .select('*')
+      .select('id, username, bio, avatar_url, rank, created_at, user_id_str, role, last_login_at, balma_rank')
       .order('created_at', { ascending: false })
 
     if (profileError) throw profileError

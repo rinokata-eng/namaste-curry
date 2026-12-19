@@ -95,7 +95,7 @@ export default function UserProfilePage() {
 
     // 1. プロフィール＆投稿データ取得
     const [{ data: pData }, { data: rData }] = await Promise.all([
-      supabase.from('profiles').select('*').eq('id', userId).single(),
+      supabase.from('profiles').select('id, username, bio, avatar_url, rank, created_at, user_id_str, role, last_login_at, balma_rank').eq('id', userId).single(),
       supabase.from('recipes').select('*').eq('profile_id', userId).order('created_at', { ascending: false }),
     ])
 
@@ -121,8 +121,8 @@ export default function UserProfilePage() {
 
     // 3. フォロー / フォロワー取得
     const [{ data: folData }, { data: ferData }] = await Promise.all([
-      supabase.from('follows').select('following_id, profiles!follows_following_id_fkey(*)').eq('follower_id', userId),
-      supabase.from('follows').select('follower_id, profiles!follows_follower_id_fkey(*)').eq('following_id', userId),
+      supabase.from('follows').select('following_id, profiles!follows_following_id_fkey(id, username, bio, avatar_url, rank, created_at, user_id_str, role, last_login_at, balma_rank)').eq('follower_id', userId),
+      supabase.from('follows').select('follower_id, profiles!follows_follower_id_fkey(id, username, bio, avatar_url, rank, created_at, user_id_str, role, last_login_at, balma_rank)').eq('following_id', userId),
     ])
 
     if (folData) {
@@ -221,7 +221,7 @@ export default function UserProfilePage() {
       if (!error) {
         setIsFollowing(true)
         // 自分のプロフィールを取得してフォロワーリストに追加
-        const { data: myProfile } = await supabase.from('profiles').select('*').eq('id', currentUserId).single()
+        const { data: myProfile } = await supabase.from('profiles').select('id, username, bio, avatar_url, rank, created_at, user_id_str, role, last_login_at, balma_rank').eq('id', currentUserId).single()
         if (myProfile) {
           setFollowerList((prev) => [...prev, myProfile])
         }

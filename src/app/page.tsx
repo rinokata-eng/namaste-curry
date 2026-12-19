@@ -63,7 +63,7 @@ export default function HomePage() {
       }
 
       const { data: profileData } = await supabase
-        .from('profiles').select('*').neq('role', 'admin')
+        .from('profiles').select('id, username, bio, avatar_url, rank, created_at, user_id_str, role, last_login_at, balma_rank').neq('role', 'admin')
         .order('created_at', { ascending: false })
 
       if (profileData) {
@@ -104,7 +104,7 @@ export default function HomePage() {
         if (folRows && folRows.length > 0) {
           const folIds = folRows.map((f) => f.following_id)
           const { data: folProfiles } = await supabase
-            .from('profiles').select('*').neq('role', 'admin')
+            .from('profiles').select('id, username, bio, avatar_url, rank, created_at, user_id_str, role, last_login_at, balma_rank').neq('role', 'admin')
             .in('id', folIds)
           if (folProfiles) setFollowingUsers(folProfiles)
         }

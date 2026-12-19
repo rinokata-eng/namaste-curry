@@ -120,7 +120,7 @@ export default function AdminConsolePage() {
       { data: bData }
     ] = await Promise.all([
       supabase.from('recipes').select('*').order('created_at', { ascending: false }),
-      supabase.from('profiles').select('*').order('created_at', { ascending: false }),
+      supabase.from('profiles').select('id, username, bio, avatar_url, rank, created_at, user_id_str, role, last_login_at, balma_rank').order('created_at', { ascending: false }),
       supabase.from('recipe_evaluations').select('*'),
       supabase.from('follows').select('*'),
       supabase.from('recipe_bookmarks').select('*')

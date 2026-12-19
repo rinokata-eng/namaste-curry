@@ -42,7 +42,7 @@ export default function LoginPage() {
 
       let { data: profileData } = await supabase
         .from('profiles')
-        .select('*')
+        .select('id, username, bio, avatar_url, rank, created_at, user_id_str, role, last_login_at, balma_rank')
         .eq('id', userId)
         .maybeSingle()
 
@@ -61,7 +61,7 @@ export default function LoginPage() {
               role: isAdminUser ? 'admin' : 'user',
             },
           ])
-          .select()
+          .select('id, username, bio, avatar_url, rank, created_at, user_id_str, role, last_login_at, balma_rank')
           .single()
 
         if (!createError) {
