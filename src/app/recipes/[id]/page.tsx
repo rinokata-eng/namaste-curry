@@ -55,7 +55,9 @@ export default function RecipeDetailPage({
         setRecipe(data)
         setLikesCount(data.likes_count || 0)
 
-        await supabase.rpc('increment_recipe_pv', { target_recipe_id: id })
+        if (!data.is_hidden) {
+          await supabase.rpc('increment_recipe_pv', { target_recipe_id: id })
+        }
 
         const [{ data: ingData }, { data: stepData }, { data: evalData }] = await Promise.all([
           supabase.from('recipe_ingredients').select('*').eq('recipe_id', id),

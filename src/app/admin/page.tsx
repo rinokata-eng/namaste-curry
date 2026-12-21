@@ -203,7 +203,7 @@ export default function AdminConsolePage() {
   }
 
   const handleDeleteRecipe = async (recipeId: string, title: string) => {
-    if (!confirm(`本当に「${title}」を削除しますか？\nこの操作は取り消せません。`)) return
+    if (!confirm(`本当に「${title}」を完全に削除しますか？\n\n※いいね数も消えます。この操作は元に戻せません。\n実績を残したい場合は「非表示にする」を使ってください。`)) return
 
     const { error } = await supabase.from('recipes').delete().eq('id', recipeId)
     if (error) {
@@ -211,6 +211,21 @@ export default function AdminConsolePage() {
     } else {
       alert('レシピを削除しました。')
       setRecipes(recipes.filter(r => r.id !== recipeId))
+    }
+  }
+
+  const handleToggleHideRecipe = async (recipeId: string, title: string, currentlyHidden: boolean) => {
+    const nextHidden = !currentlyHidden
+    const actionLabel = nextHidden ? '非表示にする' : '再表示する'
+    if (!confirm(`「${title}」を${actionLabel}よろしいですか？`)) return
+    const { error } = await supabase
+      .from('recipes')
+      .update({ is_hidden: nextHidden, hidden_at: nextHidden ? new Date().toISOString() : null })
+      .eq('id', recipeId)
+    if (error) {
+      alert('更新に失敗しました: ' + error.message)
+    } else {
+      setRecipes(recipes.map(r => r.id === recipeId ? { ...r, is_hidden: nextHidden, hidden_at: nextHidden ? new Date().toISOString() : null } : r))
     }
   }
 
@@ -558,10 +573,15 @@ export default function AdminConsolePage() {
                 </thead>
                 <tbody className="divide-y divide-slate-800/60 text-slate-200">
                   {filteredRecipes.map((r) => (
-                    <tr key={r.id} className="hover:bg-slate-800/40 transition">
+                    <tr key={r.id} className={`hover:bg-slate-800/40 transition ${r.is_hidden ? 'opacity-60' : ''}`}>
                       <td className="p-3 space-y-0.5">
                         <p className="font-bold text-white">{r.title}</p>
                         <p className="text-[11px] text-slate-400">投稿者: {r.author_display}</p>
+                        {r.is_hidden && (
+                          <span className="inline-block mt-1 text-[11px] font-bold bg-slate-700 text-white px-2 py-0.5 rounded-full">
+                            非表示中{r.hidden_at ? `（${new Date(r.hidden_at).toLocaleString('ja-JP')}）` : ''}
+                          </span>
+                        )}
                       </td>
                       <td className="p-3">
                         <span className="bg-amber-500/10 text-amber-300 border border-amber-500/20 px-2 py-0.5 rounded-full text-[11px]">
@@ -578,6 +598,12 @@ export default function AdminConsolePage() {
                           <Link href={`/recipes/${r.id}`} className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-lg border border-slate-700 transition font-bold text-[11px]">
                             詳細 ↗
                           </Link>
+                          <button
+                            onClick={() => handleToggleHideRecipe(r.id, r.title, !!r.is_hidden)}
+                            className="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1 rounded-lg border border-slate-700 transition font-bold text-[11px] cursor-pointer"
+                          >
+                            {r.is_hidden ? '再表示する' : '非表示にする'}
+                          </button>
                           <button
                             onClick={() => handleDeleteRecipe(r.id, r.title)}
                             className="bg-rose-950/80 hover:bg-rose-900 text-rose-300 px-2.5 py-1 rounded-lg border border-rose-800/80 transition font-bold text-[11px] cursor-pointer"

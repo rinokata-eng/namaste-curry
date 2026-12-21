@@ -54,6 +54,7 @@ export default function HomePage() {
       const { data: recipeData } = await supabase
         .from('recipes')
         .select('*')
+        .eq('is_hidden', false)
         .order('created_at', { ascending: false })
 
       if (recipeData) {
@@ -92,6 +93,7 @@ export default function HomePage() {
           const { data: bmData } = await supabase
             .from('recipes')
             .select('*')
+            .eq('is_hidden', false)
             .in('id', bmIds)
           if (bmData) setBookmarkedRecipes(bmData)
         }

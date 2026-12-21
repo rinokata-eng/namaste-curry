@@ -96,7 +96,7 @@ export default function UserProfilePage() {
     // 1. プロフィール＆投稿データ取得
     const [{ data: pData }, { data: rData }] = await Promise.all([
       supabase.from('profiles').select('id, username, bio, avatar_url, rank, created_at, user_id_str, role, last_login_at, balma_rank').eq('id', userId).single(),
-      supabase.from('recipes').select('*').eq('profile_id', userId).order('created_at', { ascending: false }),
+      supabase.from('recipes').select('*').eq('profile_id', userId).eq('is_hidden', false).order('created_at', { ascending: false }),
     ])
 
     const userRecipes = rData || []
@@ -115,7 +115,7 @@ export default function UserProfilePage() {
     ])
 
     const likedIds = (lData || []).map((item) => item.recipe_id)
-    const bmList = (bData || []).map((item) => item.recipes).filter(Boolean)
+    const bmList = (bData || []).map((item) => item.recipes).filter((r: any) => r && !r.is_hidden)
     const bookmarkedIds = bmList.map((r: any) => r.id)
     setBookmarks(bmList)
 
@@ -140,8 +140,10 @@ export default function UserProfilePage() {
     // 4. ランク判定
     let rank = pData?.balma_rank
     if (!rank) {
-      const postCount = userRecipes.length
-      const totalLikes = userRecipes.reduce((sum, r) => sum + (r.likes_count || 0), 0)
+      const { data: balmaStats } = await supabase.rpc('get_balma_stats')
+      const myStat = (balmaStats || []).find((st: any) => st.profile_id === userId)
+      const postCount = myStat ? Number(myStat.post_count || 0) : userRecipes.length
+      const totalLikes = myStat ? Number(myStat.total_likes || 0) : userRecipes.reduce((sum, r) => sum + (r.likes_count || 0), 0)
       if (postCount >= 10 || totalLikes >= 50 || pData?.role?.includes('admin')) {
         rank = 'マハラジャ'
       } else if (postCount >= 3) {
