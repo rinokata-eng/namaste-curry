@@ -216,8 +216,8 @@ export default function AdminConsolePage() {
 
   const handleToggleHideRecipe = async (recipeId: string, title: string, currentlyHidden: boolean) => {
     const nextHidden = !currentlyHidden
-    const actionLabel = nextHidden ? '非表示にする' : '再表示する'
-    if (!confirm(`「${title}」を${actionLabel}。よろしいですか？`)) return
+    const actionLabel = nextHidden ? '非表示にして' : '再表示して'
+    if (!confirm(`「${title}」を${actionLabel}よろしいですか？`)) return
     const { error } = await supabase
       .from('recipes')
       .update({ is_hidden: nextHidden, hidden_at: nextHidden ? new Date().toISOString() : null })

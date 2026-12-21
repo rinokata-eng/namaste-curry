@@ -296,23 +296,20 @@ export default function EditRecipePage({
   }
 
   const handleDelete = async () => {
-    if (!confirm('本当にこのレシピを削除しますか？\nこの操作は取り消せません。')) return
+    if (!confirm('このレシピを非表示にしてよろしいですか？\n公開一覧や検索には表示されなくなります。')) return
 
     setDeleting(true)
     try {
-      await supabase.from('recipe_ingredients').delete().eq('recipe_id', id)
-      await supabase.from('recipe_steps').delete().eq('recipe_id', id)
-      await supabase.from('recipe_likes').delete().eq('recipe_id', id)
-      await supabase.from('recipe_bookmarks').delete().eq('recipe_id', id)
-      await supabase.from('recipe_evaluations').delete().eq('recipe_id', id)
-
-      const { error } = await supabase.from('recipes').delete().eq('id', id)
+      const { error } = await supabase
+        .from('recipes')
+        .update({ is_hidden: true, hidden_at: new Date().toISOString() })
+        .eq('id', id)
       if (error) throw error
 
-      alert('レシピを削除しました。')
+      alert('レシピを非表示にしました。')
       router.push('/')
     } catch (err: any) {
-      alert('削除エラー: ' + err.message)
+      alert('非表示エラー: ' + err.message)
     } finally {
       setDeleting(false)
     }
@@ -344,7 +341,7 @@ export default function EditRecipePage({
               disabled={deleting}
               className="text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-xl border border-red-200 transition cursor-pointer"
             >
-              {deleting ? '削除中...' : '🗑️ レシピを削除'}
+              {deleting ? '処理中...' : '🗑️ レシピを非表示にする'}
             </button>
           </div>
 
