@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import sgMail from "@sendgrid/mail";
+import { getBrevoFromEmail, getNotifyEmail, sendMail } from "@/lib/mail";
 
 export async function GET(request: Request) {
   const authHeader = request.headers.get("authorization");
@@ -172,24 +172,24 @@ export async function GET(request: Request) {
       "https://namaste-curry-seven.vercel.app/admin"
     ].join("\n");
 
-    const sendgridKey = process.env.SENDGRID_API_KEY;
-    const fromEmail = process.env.SENDGRID_FROM_EMAIL;
+    const notifyEmail = getNotifyEmail()
+    const fromEmail = getBrevoFromEmail()
 
-    if (!sendgridKey || !fromEmail) {
-      return NextResponse.json({ error: "SendGrid configuration missing" }, { status: 500 });
+    if (!process.env.BREVO_API_KEY || !fromEmail || !notifyEmail) {
+      console.error('Analytics cron mail configuration missing')
+      return NextResponse.json({ error: 'Mail configuration missing' }, { status: 500 })
     }
 
-    sgMail.setApiKey(sendgridKey);
-    await sgMail.send({
-      to: fromEmail,
-      from: fromEmail,
+    await sendMail({
+      to: notifyEmail,
+      senderName: 'NAMASTE 運営事務局',
       subject: `【NAMASTE】日次アナリティクスレポート（${dateStr}）`,
       text: emailText,
-    });
+    })
 
-    return NextResponse.json({ success: true, message: "Analytics email sent successfully" });
-  } catch (err: any) {
-    console.error("Analytics Cron Error:", err);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ success: true, message: 'Analytics email sent successfully' })
+  } catch (err) {
+    console.error('Analytics Cron Error:', err instanceof Error ? err.message : 'Unknown error')
+    return NextResponse.json({ error: 'Analytics email send failed' }, { status: 500 })
   }
 }
