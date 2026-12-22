@@ -21,8 +21,56 @@ export async function GET(request: Request) {
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
   const startOfYesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).toISOString();
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const oneHourAgoMs = now.getTime() - 60 * 60 * 1000;
 
   try {
+    // 0. 未確認ユーザーの自動削除（登録から1時間以上経過してもメール未確認）
+    let deletedUnconfirmedCount = 0;
+    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      console.error("Unconfirmed user cleanup skipped: SUPABASE_SERVICE_ROLE_KEY is missing");
+    } else {
+      try {
+        const perPage = 100;
+        let page = 1;
+
+        while (true) {
+          const { data: usersData, error: listError } = await supabase.auth.admin.listUsers({
+            page,
+            perPage,
+          });
+
+          if (listError) {
+            console.error("Unconfirmed user listUsers error:", listError.message);
+            break;
+          }
+
+          const users = usersData?.users || [];
+          const targets = users.filter((u) => {
+            if (u.email_confirmed_at) return false;
+            if (!u.created_at) return false;
+            return new Date(u.created_at).getTime() <= oneHourAgoMs;
+          });
+
+          for (const target of targets) {
+            const { error: deleteError } = await supabase.auth.admin.deleteUser(target.id);
+            if (deleteError) {
+              console.error(`Failed to delete unconfirmed user (${target.id}):`, deleteError.message);
+            } else {
+              deletedUnconfirmedCount += 1;
+            }
+          }
+
+          if (users.length < perPage) break;
+          page += 1;
+        }
+      } catch (cleanupErr) {
+        console.error(
+          "Unconfirmed user cleanup error:",
+          cleanupErr instanceof Error ? cleanupErr.message : "Unknown error"
+        );
+      }
+    }
+
     // 1. お問い合わせ集計
     const { count: todayInquiries } = await supabase
       .from("contact_inquiries")
@@ -166,6 +214,7 @@ export async function GET(request: Request) {
       "----------------------------------------",
       `・新規会員登録： ${todayUsers || 0} 名\n  （前日比: ${formatDiff(todayUsers || 0, yesterdayUsers || 0)}名 / 過去7日間: +${weeklyUsers || 0}名）`,
       `・累計会員数： ${totalUsers || 0} 名`,
+      `・未確認アカウントの自動削除： ${deletedUnconfirmedCount} 件`,
       "",
       "----------------------------------------",
       "管理画面はこちら：",
