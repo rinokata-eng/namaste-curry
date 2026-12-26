@@ -8,6 +8,9 @@ import { toRakutenAffiliateUrl } from '@/lib/rakuten'
 import GuestPromotionModal from '@/components/GuestPromotionModal'
 import { AnimatedLikeButton, AnimatedBookmarkButton } from '@/components/AnimatedActionButtons'
 
+// アフィリエイト表示フラグ（再開時はtrueに戻す）
+const SHOW_RAKUTEN_AFFILIATE = false
+
 export default function RecipeDetailPage({
   params,
 }: {
@@ -212,7 +215,7 @@ export default function RecipeDetailPage({
 
   const typesArr = recipe.feature_type ? recipe.feature_type.split(',') : []
 
-  const hasAnyRakutenLink = ingredients.some((ing: any) => {
+  const hasAnyRakutenLink = SHOW_RAKUTEN_AFFILIATE && ingredients.some((ing: any) => {
     const rawRakuten = ing.rakuten_url || ''
     const rawLink = ing.link_url || ''
     const candidate = rawRakuten || (rawLink.toLowerCase().includes('rakuten') ? rawLink : '')
@@ -323,7 +326,7 @@ export default function RecipeDetailPage({
 
                   const amazonUrl = rawAmazon || (rawLink.includes('amazon') ? rawLink : '')
                   const rawRakutenCandidate = rawRakuten || (rawLink.toLowerCase().includes('rakuten') ? rawLink : '')
-                  const { url: rakutenUrl } = toRakutenAffiliateUrl(rawRakutenCandidate)
+                  const { url: rakutenUrl } = SHOW_RAKUTEN_AFFILIATE ? toRakutenAffiliateUrl(rawRakutenCandidate) : { url: '' }
 
                   return (
                     <div
